@@ -36,6 +36,15 @@ describe('Authentication', () => {
     expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
   });
 
+  test('two simultaneous registrations with the same email: one 201, one 409', async () => {
+    const body = { name: 'Race', email: 'race@test.com', password: PASSWORD };
+    const [a, b] = await Promise.all([
+      request(app).post('/api/v1/auth/register').send(body),
+      request(app).post('/api/v1/auth/register').send(body),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+  });
+
   test('rejects invalid input with 422', async () => {
     const res = await request(app).post('/api/v1/auth/register').send({ name: 'A', email: 'bad', password: '123' });
     expect(res.status).toBe(422);
