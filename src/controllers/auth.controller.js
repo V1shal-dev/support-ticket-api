@@ -14,7 +14,17 @@ const register = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, env.bcryptRounds);
-  const user = User.create({ name, email, passwordHash, role: 'user' });
+
+  let user;
+  try {
+    user = User.create({ name, email, passwordHash, role: 'user' });
+  } catch (err) {
+    // Two simultaneous requests can both pass the check above; the UNIQUE column stops the second one
+    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'An account with this email already exists');
+    }
+    throw err;
+  }
 
   res.status(201).json({ success: true, data: { user } });
 });
@@ -31,6 +41,7 @@ const login = asyncHandler(async (req, res) => {
   }
 
   const accessToken = jwt.sign({ role: record.role }, env.jwtSecret, {
+    algorithm: 'HS256', // fixed signing algorithm
     subject: String(record.id), // "sub" claim = user id
     expiresIn: env.jwtExpiresIn,
   });
