@@ -53,6 +53,21 @@ Also: `GET /health` for a quick server check.
 
 Import `postman/Support_Ticket_API.postman_collection.json` into Postman. Run the requests top-to-bottom: the login requests store tokens in collection variables automatically. Sample responses are saved under each request.
 
+## Quick demo / verification
+
+```bash
+# 1. login and copy accessToken
+curl -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"alice@example.com","password":"Password@123"}'
+
+# 2. call a protected route
+curl http://localhost:3000/api/v1/me -H "Authorization: Bearer <accessToken>"
+```
+
+To inspect the token, paste it into https://jwt.io. The payload contains `sub` (user id), `role`, `iat` (issued at) and `exp` (expiry). Never paste production tokens into third-party sites.
+
+To see expiry behaviour, start the server with a short lifetime (`JWT_EXPIRES_IN=20` in `.env`), log in, wait 20 seconds and call `/me` again: the API returns `401 TOKEN_EXPIRED`.
+
 ## Documentation
 
 - [Architecture & auth flow](docs/ARCHITECTURE.md)
